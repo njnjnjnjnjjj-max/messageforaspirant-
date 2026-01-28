@@ -1,0 +1,233 @@
+
+import React, { useState, useEffect } from 'react';
+import { generateMotivation, generateCardBackground } from './services/geminiService';
+import { CardData, MotivationResponse } from './types';
+import { SuccessPathChart } from './components/ExamChart';
+import { Sparkles, Download, RefreshCw, GraduationCap, Zap, Star, Heart, User, Trophy } from 'lucide-react';
+
+const App: React.FC = () => {
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState<CardData>({
+    studentName: 'Atharva Jadhav',
+    senderName: 'Niyati Joshi',
+    subjects: 'Commerce',
+    vibe: 'electric',
+    message: '',
+  });
+  const [result, setResult] = useState<MotivationResponse | null>(null);
+  const [bgImage, setBgImage] = useState<string | null>(null);
+
+  const handleGenerate = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!formData.studentName || !formData.senderName) return;
+
+    setLoading(true);
+    try {
+      const [motivation, background] = await Promise.all([
+        generateMotivation(formData),
+        generateCardBackground(formData.vibe)
+      ]);
+      setResult(motivation);
+      setBgImage(background);
+    } catch (error) {
+      console.error("Failed to generate letter content", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const reset = () => {
+    setResult(null);
+    setBgImage(null);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4 md:p-8 overflow-x-hidden">
+      <header className="mb-10 text-center max-w-2xl animate-in fade-in slide-in-from-top duration-700">
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-bold uppercase tracking-widest mb-4">
+          <Zap size={14} className="fill-current" />
+          High-Energy Boards Motivation
+        </div>
+        <h1 className="text-4xl md:text-5xl font-extrabold text-white mb-3 tracking-tight">
+          Success Letter for <span className="text-blue-500">Atharva</span>
+        </h1>
+        <p className="text-slate-400">A personalized motivational boost for a future Commerce leader.</p>
+      </header>
+
+      {!result ? (
+        <div className="w-full max-w-xl bg-slate-900 rounded-3xl shadow-2xl p-8 border border-white/10 relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-blue-600/10 blur-3xl -mr-16 -mt-16" />
+          
+          <form onSubmit={handleGenerate} className="space-y-6 relative z-10">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Student's Name</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Atharva Jadhav"
+                  className="w-full bg-slate-800 px-4 py-3 rounded-xl border border-white/5 text-white focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+                  value={formData.studentName}
+                  onChange={(e) => setFormData({ ...formData, studentName: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">From</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Niyati Joshi"
+                  className="w-full bg-slate-800 px-4 py-3 rounded-xl border border-white/5 text-white focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+                  value={formData.senderName}
+                  onChange={(e) => setFormData({ ...formData, senderName: e.target.value })}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Field of Study</label>
+              <input
+                type="text"
+                placeholder="e.g. Commerce"
+                className="w-full bg-slate-800 px-4 py-3 rounded-xl border border-white/5 text-white focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+                value={formData.subjects}
+                onChange={(e) => setFormData({ ...formData, subjects: e.target.value })}
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Aesthetic Vibe</label>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                {(['electric', 'energetic', 'calm', 'scholarly', 'futuristic'] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setFormData({ ...formData, vibe: v })}
+                    className={`px-2 py-2 text-[10px] font-bold uppercase rounded-lg border transition-all ${
+                      formData.vibe === v 
+                        ? 'bg-blue-600 text-white border-blue-400 shadow-[0_0_15px_rgba(37,99,235,0.4)]' 
+                        : 'bg-slate-800 text-slate-400 border-white/5 hover:border-slate-600'
+                    }`}
+                  >
+                    {v}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              disabled={loading}
+              type="submit"
+              className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-2xl shadow-xl flex items-center justify-center gap-3 transition-all active:scale-95 disabled:opacity-50"
+            >
+              {loading ? (
+                <RefreshCw className="animate-spin" />
+              ) : (
+                <>
+                  <Zap size={20} className="fill-current" />
+                  Generate Lightning Letter
+                </>
+              )}
+            </button>
+          </form>
+        </div>
+      ) : (
+        <div className="flex flex-col items-center animate-in zoom-in duration-500 w-full max-w-5xl">
+          <div 
+            id="letter-output"
+            className="relative w-full aspect-[4/3] md:aspect-[1.8/1] rounded-[2.5rem] overflow-hidden shadow-[0_35px_60px_-15px_rgba(0,0,0,0.6)] flex flex-col justify-between p-8 md:p-14 text-white border-4 border-white/10 group"
+            style={{
+              backgroundImage: bgImage ? `url(${bgImage})` : 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%)',
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+            }}
+          >
+            {/* Lightning Effect for 'electric' vibe */}
+            {formData.vibe === 'electric' && <div className="lightning-bolt" />}
+            
+            {/* Overlay */}
+            <div className="absolute inset-0 bg-slate-950/70 backdrop-blur-[2px]" />
+
+            <div className="relative z-10 flex flex-col h-full">
+              <div className="flex justify-between items-start">
+                <div className="bg-blue-500 px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.3em] flex items-center gap-2 shadow-[0_0_20px_rgba(59,130,246,0.5)]">
+                  <Trophy size={14} />
+                  Elite Warrior 2024
+                </div>
+                <div className="flex gap-4 opacity-50">
+                   <Zap size={24} className="text-yellow-400" />
+                   <Star size={24} className="text-white" />
+                </div>
+              </div>
+
+              <div className="flex-1 flex flex-col justify-center max-w-3xl">
+                <h2 className="text-3xl md:text-5xl font-serif italic font-bold mb-6 text-blue-200 electric-glow">
+                  Dear {formData.studentName},
+                </h2>
+                <div className="space-y-4">
+                  <p className="text-lg md:text-2xl text-white/95 leading-relaxed font-medium tracking-tight">
+                    {result.message}
+                  </p>
+                </div>
+                <div className="mt-10 flex items-center justify-end">
+                  <div className="text-right">
+                    <p className="text-xs uppercase tracking-[0.3em] text-blue-400 font-bold mb-1 opacity-70">Always rooting for you,</p>
+                    <p className="text-3xl md:text-5xl font-signature text-white mt-1 drop-shadow-[0_4px_4px_rgba(0,0,0,0.5)]">
+                      {formData.senderName}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-8 pt-8 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-8">
+                <div className="flex-1 bg-white/5 backdrop-blur-md p-5 rounded-2xl border border-white/10 w-full group-hover:bg-white/10 transition-all">
+                   <div className="flex items-center gap-2 mb-2">
+                     <Zap size={14} className="text-yellow-400 fill-current" />
+                     <p className="text-[10px] uppercase tracking-widest text-blue-300 font-bold">Strategy for the Arena:</p>
+                   </div>
+                   <p className="text-sm text-white/80 italic">"{result.advice}"</p>
+                </div>
+                
+                <div className="hidden lg:block w-64 bg-black/20 p-4 rounded-2xl border border-white/5">
+                  <SuccessPathChart />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-10 flex gap-4 w-full justify-center flex-wrap">
+            <button
+              onClick={reset}
+              className="flex items-center gap-2 bg-slate-800 text-white px-8 py-4 rounded-2xl font-bold border border-white/5 hover:bg-slate-700 transition-all shadow-lg"
+            >
+              <RefreshCw size={20} />
+              Re-Craft Letter
+            </button>
+            <button
+              onClick={() => window.print()}
+              className="flex items-center gap-3 bg-blue-600 text-white px-10 py-4 rounded-2xl font-bold shadow-[0_10px_30px_rgba(37,99,235,0.3)] hover:bg-blue-500 hover:scale-105 transition-all"
+            >
+              <Download size={20} />
+              Save Letter
+            </button>
+          </div>
+          
+          <div className="mt-8 flex flex-col items-center gap-2 text-slate-500">
+            <p className="text-xs tracking-widest uppercase">From the desk of Niyati Joshi</p>
+            <div className="flex gap-4">
+              <Heart size={16} className="text-pink-500 fill-current" />
+              <Zap size={16} className="text-yellow-500 fill-current" />
+              <Star size={16} className="text-blue-500 fill-current" />
+            </div>
+          </div>
+        </div>
+      )}
+
+      <footer className="mt-16 text-slate-600 text-[10px] uppercase tracking-[0.2em]">
+        Atharva Jadhav • Class 12 Boards • Digital Motivation
+      </footer>
+    </div>
+  );
+};
+
+export default App;
